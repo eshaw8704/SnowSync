@@ -97,6 +97,14 @@ describe('RosterScreen', () => {
     expect(RILEY.participation).toBe('CHECKED_IN');
   });
 
+  it('opens the manual check-in for a registered member during check-in', async () => {
+    asOfficer();
+    render(<RosterScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: /^Pankaj Kaul/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Check in member' }));
+    expect(router.push).toHaveBeenCalledWith('/trip/check-in/trip-palisades?userId=u-pankaj');
+  });
+
   it('shows the empty roster with Add First Member', async () => {
     asOfficer();
     jest.mocked(getRoster).mockResolvedValue({ ...PALISADES_ROSTER, entries: [] });
