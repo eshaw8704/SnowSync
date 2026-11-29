@@ -12,7 +12,8 @@ export type AuditAction =
   | 'TRIP_UPDATED'
   | 'TRIP_DELETED'
   | 'ROSTER_MEMBER_ADDED'
-  | 'ROSTER_MEMBER_REMOVED';
+  | 'ROSTER_MEMBER_REMOVED'
+  | 'WAITLIST_CONVERTED';
 
 //One audit entry. `before` and `after` are JSON snapshots of what changed
 export interface AuditEntry {
