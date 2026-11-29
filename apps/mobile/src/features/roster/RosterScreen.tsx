@@ -26,6 +26,9 @@ type LoadState =
   | { kind: 'failed'; reason: 'notFound' | 'network' | 'forbidden' | 'unknown' }
   | { kind: 'loaded'; roster: RosterResponse };
 
+/** Trip states in which officers can check members in (matches the server). */
+const CHECK_IN_STATES = ['CHECK_IN', 'ACTIVE'];
+
 /** Trip states in which the roster can still change (matches the server). */
 const EDITABLE = ['CREATED', 'OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'];
 
@@ -242,7 +245,18 @@ export function RosterScreen() {
         secondaryLabel="Close"
         onSecondary={() => setSelected(null)}
         onDismiss={() => setSelected(null)}
-      />
+      >
+        {selected?.participation === 'REGISTERED' && CHECK_IN_STATES.includes(trip.state) ? (
+          <Button
+            label="Check in member"
+            onPress={() => {
+              const userId = selected.userId;
+              setSelected(null);
+              router.push(`/trip/check-in/${trip.id}?userId=${encodeURIComponent(userId)}`);
+            }}
+          />
+        ) : null}
+      </Dialog>
       <Dialog
         visible={removing !== null}
         title={`Remove ${removing?.displayName ?? ''} from this roster?`}
