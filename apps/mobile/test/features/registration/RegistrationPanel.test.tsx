@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Modal } from 'react-native';
 import { RegistrationPanel } from '../../../src/features/registration/RegistrationPanel';
 import {
   getMyRegistration,
@@ -156,12 +157,16 @@ describe('RegistrationPanel', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Stay on waitlist' }));
 
-    expect(screen.getByText('Leave the waitlist?')).toBeTruthy();
+    // The dialog must remain visible while the leave request is pending.
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
 
-    resolveLeave(MY_REGISTRATION);
+    await act(async () => {
+      resolveLeave(MY_REGISTRATION);
+    });
 
+    // Once the request succeeds, the dialog should close.
     await waitFor(() => {
-      expect(screen.queryByText('Leave the waitlist?')).toBeNull();
+      expect(screen.UNSAFE_queryByType(Modal)).toBeNull();
     });
   });
 
