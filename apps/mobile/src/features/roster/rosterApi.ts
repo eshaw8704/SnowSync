@@ -1,4 +1,4 @@
-import type { RosterEntry, RosterResponse } from '@snowsync/shared';
+import type { OfficerCheckInResult, RosterEntry, RosterResponse } from '@snowsync/shared';
 import { authRequest } from '../../api/authClient';
 
 const base = (tripId: string) => `/admin/trips/${encodeURIComponent(tripId)}`;
@@ -30,4 +30,19 @@ export function removeRosterMember(
     `${base(tripId)}/roster/${encodeURIComponent(userId)}`,
     { body: { reason } },
   );
+}
+
+/** What a manual check-in records as the reason; the officer's identity and the time come with it. */
+export const MANUAL_CHECK_IN_REASON =
+  'Officer confirmed the member is physically present at the resort.';
+
+/** POST /admin/trips/:id/checkins. Reuse the same opId when retrying. */
+export function checkInMember(
+  tripId: string,
+  userId: string,
+  opId: string,
+): Promise<OfficerCheckInResult> {
+  return authRequest<OfficerCheckInResult>('POST', `${base(tripId)}/checkins`, {
+    body: { userId, reason: MANUAL_CHECK_IN_REASON, opId },
+  });
 }
