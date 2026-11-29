@@ -88,7 +88,7 @@ function CancelContent({ trip }: { trip: TripDetail }) {
         title="Cancellation impact"
         rows={[
           { label: 'Spot', value: 'Released' },
-          { label: 'Trip', value: 'Remains open' },
+          { label: 'Trip', value: canRegisterAgain(trip) ? 'Remains open' : 'Still goes ahead' },
           { label: 'Refund', value: 'Contact treasurer' },
         ]}
       />

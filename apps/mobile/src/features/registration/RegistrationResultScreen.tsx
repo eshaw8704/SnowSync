@@ -25,6 +25,9 @@ function ResultContent({ trip, outcome }: { trip: TripDetail; outcome: Registrat
   const tz = trip.resortTimeZone;
 
   if (outcome === 'cancelled') {
+    // After the deadline the trip is still OPEN_FOR_REGISTRATION until check-in, but nobody can
+    // register themselves any more: say the trip goes ahead, not that it is open to others.
+    const registrationOpen = canRegisterAgain(trip);
     return (
       <StatusLayout
         footer={<Button label="Back to available trips" onPress={() => router.replace('/trips')} />}
@@ -34,7 +37,11 @@ function ResultContent({ trip, outcome }: { trip: TripDetail; outcome: Registrat
           tone="red"
           caption="Spot released"
           title="Registration cancelled"
-          subtitle={`You're no longer registered for ${trip.resortName}. The trip is still open for other members.`}
+          subtitle={
+            registrationOpen
+              ? `You're no longer registered for ${trip.resortName}. The trip is still open for other members.`
+              : `You're no longer registered for ${trip.resortName}. The trip still goes ahead, but registration has closed.`
+          }
         />
         <DetailCard
           title="Payment review"
@@ -44,9 +51,9 @@ function ResultContent({ trip, outcome }: { trip: TripDetail; outcome: Registrat
           ]}
         />
         <DetailCard
-          title="Trip remains open"
+          title={registrationOpen ? 'Trip remains open' : 'Trip still goes ahead'}
           note={
-            canRegisterAgain(trip)
+            registrationOpen
               ? 'You can register again while spots remain. Nothing was refunded automatically.'
               : "Registration has closed, so you can't register again yourself. Nothing was refunded automatically."
           }

@@ -100,6 +100,8 @@ describe('RegistrationResultScreen', () => {
       await screen.findByText(/Registration has closed, so you can't register again yourself/),
     ).toBeTruthy();
     expect(screen.queryByText(/You can register again/)).toBeNull();
+    expect(screen.getByText(/The trip still goes ahead, but registration has closed/)).toBeTruthy();
+    expect(screen.queryByText(/still open for other members/)).toBeNull();
   });
 
   it('offers Cancel registration from the duplicate-blocked result', async () => {

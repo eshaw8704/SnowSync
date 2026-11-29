@@ -37,6 +37,7 @@ describe('CancelRegistrationScreen', () => {
     });
     render(<CancelRegistrationScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Cancel registration' }));
+    expect(cancelRegistration).toHaveBeenCalledWith('trip-heavenly');
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith(
         '/trip/registration-result/trip-heavenly?outcome=cancelled',
@@ -69,10 +70,20 @@ describe('CancelRegistrationScreen', () => {
   it('keeps the spot and offers a retry when the network fails', async () => {
     jest
       .mocked(cancelRegistration)
-      .mockRejectedValue(new ApiClientError({ code: 'NETWORK_ERROR', message: 'offline' }));
+      .mockRejectedValueOnce(new ApiClientError({ code: 'NETWORK_ERROR', message: 'offline' }))
+      .mockResolvedValueOnce({ cancelled: true, registration: MY_REGISTRATION });
     render(<CancelRegistrationScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Cancel registration' }));
     expect(await screen.findByText(/Your spot is still saved/)).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(cancelRegistration).toHaveBeenCalledTimes(2));
+    expect(cancelRegistration).toHaveBeenLastCalledWith('trip-heavenly');
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(
+        '/trip/registration-result/trip-heavenly?outcome=cancelled',
+      ),
+    );
   });
 
   it('goes back to Trip detail instead of claiming a cancellation the server did not make', async () => {
@@ -92,6 +103,7 @@ describe('CancelRegistrationScreen', () => {
       .mockResolvedValue({ ...HEAVENLY_DETAIL, registrationClosesAt: '2099-01-01T00:00:00.000Z' });
     const { unmount } = render(<CancelRegistrationScreen />);
     expect(await screen.findByText(/You can register again while spots remain/)).toBeTruthy();
+    expect(screen.getByLabelText('Trip: Remains open')).toBeTruthy();
     unmount();
 
     jest
@@ -102,5 +114,7 @@ describe('CancelRegistrationScreen', () => {
       await screen.findByText(/Registration has closed, so you can't register again yourself/),
     ).toBeTruthy();
     expect(screen.queryByText(/You can register again/)).toBeNull();
+    expect(screen.getByLabelText('Trip: Still goes ahead')).toBeTruthy();
+    expect(screen.queryByLabelText('Trip: Remains open')).toBeNull();
   });
 });
