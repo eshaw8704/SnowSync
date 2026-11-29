@@ -54,6 +54,25 @@ describe('member waitlist', () => {
     expect((await join(holder.id, trip.id)).status).toBe(409);
   });
 
+  it('returns the current entry when a waiting member joins again', async () => {
+    const { trip } = await fullTrip();
+    const member = await createUser();
+    await join(member.id, trip.id);
+    const again = await join(member.id, trip.id);
+    expect(again.status).toBe(200);
+    expect(again.body.data.waitlisted).toBe(true);
+    expect(await prisma.waitlistEntry.count()).toBe(1);
+  });
+
+  it('says registration is closed when the trip has spots but registration has ended', async () => {
+    const officer = await createUser({ role: 'OFFICER' });
+    const member = await createUser();
+    const closed = await createTrip({ createdById: officer.id, state: 'CHECK_IN', capacity: 5 });
+    const res = await join(member.id, closed.id);
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe('Registration for this trip is closed.');
+  });
+
   it('joining twice keeps one entry; leaving and rejoining goes to the back', async () => {
     const { trip } = await fullTrip();
     const first = await createUser();
@@ -122,6 +141,24 @@ describe('officer waitlist', () => {
     await expect(prisma.auditLog.count({ where: { action: 'WAITLIST_CONVERTED' } })).resolves.toBe(
       1,
     );
+  });
+
+  it('refuses to convert a member who is no longer approved', async () => {
+    const { officer, holder, trip } = await fullTrip();
+    const ava = await createUser();
+    await join(ava.id, trip.id);
+    await prisma.user.update({
+      where: { id: ava.id },
+      data: { membershipStatus: 'PENDING_APPROVAL' },
+    });
+    await request(createApp())
+      .delete(`/trips/${trip.id}/registration`)
+      .set('Authorization', await bearerFor(holder.id));
+    const res = await request(createApp())
+      .post(`/admin/trips/${trip.id}/waitlist/${ava.id}/convert`)
+      .set('Authorization', await bearerFor(officer.id));
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.reason).toBe('MEMBER_NOT_APPROVED');
   });
 
   it('answers 404 for someone who is not waiting', async () => {
