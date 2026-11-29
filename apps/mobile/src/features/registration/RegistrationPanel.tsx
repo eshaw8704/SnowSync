@@ -10,7 +10,7 @@ import { Text } from '../../components/Text';
 import { spacing } from '../../theme';
 import { formatCost, formatDateTime, formatTime, spotsLeftText } from '../trips/tripFormat';
 import { getMyRegistration, leaveWaitlist } from './registrationApi';
-import { panelView } from './registrationState';
+import { canRegisterAgain, panelView } from './registrationState';
 
 /** What a charge status is called on the member's screens. */
 export const CHARGE_LABELS: Record<ChargeStatus, string> = {
@@ -160,6 +160,15 @@ export function RegistrationPanel({ trip }: RegistrationPanelProps) {
             rows={[{ label: 'Registration', value: 'Not registered' }]}
             note="Joining doesn't register you. If a spot opens, an officer can add you and it will show here."
           />
+
+          {canRegisterAgain(trip) && trip.registeredCount < trip.capacity ? (
+            <Button
+              label="Register for trip"
+              accessibilityHint={spotsLeftText(trip.capacity, trip.registeredCount)}
+              onPress={() => router.push(`/trip/register/${trip.id}`)}
+            />
+          ) : null}
+
           <Button
             label="Leave waitlist"
             variant="secondary"
@@ -168,6 +177,7 @@ export function RegistrationPanel({ trip }: RegistrationPanelProps) {
               setConfirmLeave(true);
             }}
           />
+
           <Dialog
             visible={confirmLeave}
             title="Leave the waitlist?"
@@ -177,8 +187,12 @@ export function RegistrationPanel({ trip }: RegistrationPanelProps) {
             primaryLoading={leaving}
             onPrimary={() => void leave()}
             secondaryLabel="Stay on waitlist"
-            onSecondary={() => setConfirmLeave(false)}
-            onDismiss={() => setConfirmLeave(false)}
+            onSecondary={() => {
+              if (!leaving) setConfirmLeave(false);
+            }}
+            onDismiss={() => {
+              if (!leaving) setConfirmLeave(false);
+            }}
           >
             {leaveError ? (
               <Text color="emergency">

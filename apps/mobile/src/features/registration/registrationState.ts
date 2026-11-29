@@ -34,9 +34,16 @@ export function panelView(
 
   if (trip.state === 'CREATED') return 'notYetOpen';
 
+  if (
+    registration.waitlisted &&
+    ['OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'].includes(trip.state)
+  ) {
+    return 'waitlisted';
+  }
+
   if (trip.state === 'OPEN_FOR_REGISTRATION' && now < new Date(trip.registrationClosesAt)) {
     if (trip.registeredCount < trip.capacity) return 'open';
-    return registration.waitlisted ? 'waitlisted' : 'full';
+    return 'full';
   }
 
   if (['OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'].includes(trip.state)) return 'closed';

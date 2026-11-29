@@ -21,6 +21,26 @@ describe('panelView', () => {
     );
   });
 
+  it('keeps a member waitlisted after the registration deadline', () => {
+    const waitlisted = { ...MY_REGISTRATION, waitlisted: true };
+
+    expect(panelView(HEAVENLY_DETAIL, waitlisted, AFTER_DEADLINE)).toBe('waitlisted');
+  });
+
+  it('keeps a member waitlisted when a spot becomes available', () => {
+    const waitlisted = { ...MY_REGISTRATION, waitlisted: true };
+    const trip = { ...HEAVENLY_DETAIL, registeredCount: 20 };
+
+    expect(panelView(trip, waitlisted, BEFORE_DEADLINE)).toBe('waitlisted');
+  });
+
+  it.each(['CHECK_IN', 'ACTIVE'] as const)('keeps a member waitlisted during %s', (tripState) => {
+    const waitlisted = { ...MY_REGISTRATION, waitlisted: true };
+    const trip = { ...HEAVENLY_DETAIL, state: tripState };
+
+    expect(panelView(trip, waitlisted, AFTER_DEADLINE)).toBe('waitlisted');
+  });
+
   it('is closed after the deadline and during check-in', () => {
     expect(panelView(HEAVENLY_DETAIL, MY_REGISTRATION, AFTER_DEADLINE)).toBe('closed');
     const checkIn = { ...HEAVENLY_DETAIL, state: 'CHECK_IN' as const };

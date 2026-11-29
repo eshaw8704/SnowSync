@@ -75,6 +75,96 @@ describe('RegistrationPanel', () => {
     expect(await screen.findByRole('button', { name: 'Join the waitlist' })).toBeTruthy();
   });
 
+  it('keeps Leave waitlist available after the registration deadline', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue({
+      ...MY_REGISTRATION,
+      waitlisted: true,
+    });
+
+    render(
+      <RegistrationPanel
+        trip={{
+          ...OPEN_TRIP,
+          registrationClosesAt: '2020-01-01T00:00:00.000Z',
+          registeredCount: 24,
+        }}
+      />,
+    );
+
+    expect(await screen.findByText("You're on the waitlist")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leave waitlist' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Register for trip' })).toBeNull();
+  });
+
+  it.each(['CHECK_IN', 'ACTIVE'] as const)(
+    'keeps Leave waitlist available during %s',
+    async (tripState) => {
+      jest.mocked(getMyRegistration).mockResolvedValue({
+        ...MY_REGISTRATION,
+        waitlisted: true,
+      });
+
+      render(<RegistrationPanel trip={{ ...OPEN_TRIP, state: tripState, registeredCount: 24 }} />);
+
+      expect(await screen.findByText("You're on the waitlist")).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Leave waitlist' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Register for trip' })).toBeNull();
+    },
+  );
+
+  it('shows Register and Leave when a waitlisted member has an available spot', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue({
+      ...MY_REGISTRATION,
+      waitlisted: true,
+    });
+
+    render(<RegistrationPanel trip={{ ...OPEN_TRIP, registeredCount: 20 }} />);
+
+    expect(await screen.findByText("You're on the waitlist")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leave waitlist' })).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Register for trip' }));
+
+    expect(router.push).toHaveBeenCalledWith('/trip/register/trip-heavenly');
+  });
+
+  it('does not dismiss the leave dialog while the request is pending', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue({
+      ...MY_REGISTRATION,
+      waitlisted: true,
+    });
+
+    let resolveLeave!: (value: typeof MY_REGISTRATION) => void;
+
+    jest.mocked(leaveWaitlist).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLeave = resolve;
+        }),
+    );
+
+    render(<RegistrationPanel trip={{ ...OPEN_TRIP, registeredCount: 24 }} />);
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Leave waitlist' }));
+
+    const leaveButtons = screen.getAllByRole('button', { name: 'Leave waitlist' });
+    fireEvent.press(leaveButtons[leaveButtons.length - 1]!);
+
+    await waitFor(() => {
+      expect(leaveWaitlist).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.press(screen.getByRole('button', { name: 'Stay on waitlist' }));
+
+    expect(screen.getByText('Leave the waitlist?')).toBeTruthy();
+
+    resolveLeave(MY_REGISTRATION);
+
+    await waitFor(() => {
+      expect(screen.queryByText('Leave the waitlist?')).toBeNull();
+    });
+  });
+
   it('shows an error and keeps the member waitlisted when leaving fails', async () => {
     jest.mocked(getMyRegistration).mockResolvedValue({ ...MY_REGISTRATION, waitlisted: true });
     jest.mocked(leaveWaitlist).mockRejectedValue(new Error('offline'));
