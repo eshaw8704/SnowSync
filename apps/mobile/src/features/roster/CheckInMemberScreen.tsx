@@ -23,7 +23,13 @@ function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-type Problem = 'network' | 'notOpen' | null;
+type Problem = 'network' | 'notOpen' | 'notOnRoster' | 'participationNotAllowed' | null;
+
+function verifiedBy(entry: RosterEntry): string {
+  if (entry.checkInMethod === 'SELF') return 'Self check-in';
+  if (entry.checkInMethod === 'GEOFENCE') return 'Automatic';
+  return entry.checkedInByName ?? 'An officer';
+}
 
 /**
  * "Check in Riley Patel?" (SS-33, Figma catalog 12 pages 41–42): an officer confirms a member is
@@ -38,12 +44,14 @@ export function CheckInMemberScreen() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
   const [result, setResult] = useState<OfficerCheckInResult | null>(null);
+
   // One opId per visit: a retry after a network error never records a second check-in.
   const opId = useRef(newOpId()).current;
 
   const load = useCallback(() => {
     getRoster(tripId).then(setRoster, () => setLoadFailed(true));
   }, [tripId]);
+
   useEffect(load, [load]);
 
   if (loadFailed) {
@@ -60,6 +68,7 @@ export function CheckInMemberScreen() {
       </Screen>
     );
   }
+
   if (!roster) {
     return (
       <Screen edges={['bottom']}>
@@ -67,8 +76,10 @@ export function CheckInMemberScreen() {
       </Screen>
     );
   }
+
   const tz = roster.trip.resortTimeZone;
   const entry: RosterEntry | undefined = roster.entries.find((e) => e.userId === userId);
+
   if (!entry) {
     return (
       <Screen edges={['bottom']}>
@@ -84,6 +95,7 @@ export function CheckInMemberScreen() {
 
   if (result) {
     const done = result.entry;
+
     return (
       <StatusLayout footer={<Button label="Back to roster" onPress={() => backToRoster(tripId)} />}>
         <StatusHero
@@ -97,10 +109,11 @@ export function CheckInMemberScreen() {
               : `${done.displayName} · the check-in time and your officer identity were recorded.`
           }
         />
+
         <DetailCard
           title="Attendance"
           rows={[
-            { label: 'Verified by', value: done.checkedInByName ?? 'An officer' },
+            { label: 'Verified by', value: verifiedBy(done) },
             {
               label: 'Timestamp',
               value: done.checkedInAt ? formatTime(done.checkedInAt, tz) : '—',
@@ -127,15 +140,28 @@ export function CheckInMemberScreen() {
   const confirm = async () => {
     setSaving(true);
     setProblem(null);
+
     try {
       setResult(await checkInMember(tripId, entry.userId, opId));
     } catch (error) {
       const reason = error instanceof ApiClientError ? error.details?.reason : undefined;
-      setProblem(reason === 'CHECK_IN_NOT_OPEN' ? 'notOpen' : 'network');
+
+      if (reason === 'CHECK_IN_NOT_OPEN') {
+        setProblem('notOpen');
+      } else if (reason === 'NOT_ON_ROSTER') {
+        setProblem('notOnRoster');
+      } else if (reason === 'PARTICIPATION_NOT_ALLOWED') {
+        setProblem('participationNotAllowed');
+      } else {
+        setProblem('network');
+      }
     } finally {
       setSaving(false);
     }
   };
+
+  const permanentProblem =
+    problem === 'notOpen' || problem === 'notOnRoster' || problem === 'participationNotAllowed';
 
   return (
     <StatusLayout
@@ -145,7 +171,7 @@ export function CheckInMemberScreen() {
             label="Confirm manual check-in"
             onPress={() => void confirm()}
             loading={saving}
-            disabled={problem === 'notOpen'}
+            disabled={permanentProblem}
           />
           <Button
             label="Cancel"
@@ -164,6 +190,7 @@ export function CheckInMemberScreen() {
         title={`Check in ${entry.displayName}?`}
         subtitle={roster.trip.name}
       />
+
       {problem === 'notOpen' ? (
         <ErrorState
           variant="forbidden"
@@ -173,6 +200,27 @@ export function CheckInMemberScreen() {
           onAction={() => backToRoster(tripId)}
         />
       ) : null}
+
+      {problem === 'notOnRoster' ? (
+        <ErrorState
+          variant="notFound"
+          title="Member is no longer on the roster"
+          message="This member was removed from the roster and cannot be checked in."
+          actionLabel="Back to roster"
+          onAction={() => backToRoster(tripId)}
+        />
+      ) : null}
+
+      {problem === 'participationNotAllowed' ? (
+        <ErrorState
+          variant="forbidden"
+          title="Check-in is no longer allowed"
+          message="Attendance for this member is already finalized and cannot be changed."
+          actionLabel="Back to roster"
+          onAction={() => backToRoster(tripId)}
+        />
+      ) : null}
+
       {problem === 'network' ? (
         <ErrorState
           variant="network"
@@ -182,6 +230,7 @@ export function CheckInMemberScreen() {
           onAction={() => void confirm()}
         />
       ) : null}
+
       <DetailCard
         title="Member"
         rows={[
