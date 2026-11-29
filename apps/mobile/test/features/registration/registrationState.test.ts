@@ -14,6 +14,13 @@ describe('panelView', () => {
     expect(panelView(full, MY_REGISTRATION, BEFORE_DEADLINE)).toBe('full');
   });
 
+  it('is waitlisted on a full trip once I joined the waitlist', () => {
+    const full = { ...HEAVENLY_DETAIL, registeredCount: 24 };
+    expect(panelView(full, { ...MY_REGISTRATION, waitlisted: true }, BEFORE_DEADLINE)).toBe(
+      'waitlisted',
+    );
+  });
+
   it('is closed after the deadline and during check-in', () => {
     expect(panelView(HEAVENLY_DETAIL, MY_REGISTRATION, AFTER_DEADLINE)).toBe('closed');
     const checkIn = { ...HEAVENLY_DETAIL, state: 'CHECK_IN' as const };

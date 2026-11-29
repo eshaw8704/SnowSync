@@ -17,3 +17,13 @@ export function register(tripId: string, opId: string): Promise<RegisterResult> 
 export function cancelRegistration(tripId: string): Promise<CancelRegistrationResult> {
   return authRequest<CancelRegistrationResult>('DELETE', `${base(tripId)}/registration`);
 }
+
+/** POST /trips/:id/waitlist: only when the trip is full. Joining never registers. */
+export function joinWaitlist(tripId: string): Promise<MyRegistration> {
+  return authRequest<MyRegistration>('POST', `${base(tripId)}/waitlist`);
+}
+
+/** DELETE /trips/:id/waitlist. Safe to repeat. */
+export function leaveWaitlist(tripId: string): Promise<MyRegistration> {
+  return authRequest<MyRegistration>('DELETE', `${base(tripId)}/waitlist`);
+}

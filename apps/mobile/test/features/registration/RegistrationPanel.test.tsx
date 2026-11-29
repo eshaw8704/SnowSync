@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { RegistrationPanel } from '../../../src/features/registration/RegistrationPanel';
-import { getMyRegistration } from '../../../src/features/registration/registrationApi';
+import {
+  getMyRegistration,
+  leaveWaitlist,
+} from '../../../src/features/registration/registrationApi';
 import { HEAVENLY_DETAIL, MY_REGISTRATION } from '../trips/fixtures';
 
 jest.mock('expo-router', () => {
@@ -11,8 +14,10 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
+
 jest.mock('../../../src/features/registration/registrationApi', () => ({
   getMyRegistration: jest.fn(),
+  leaveWaitlist: jest.fn(),
 }));
 
 // The fixture trip's registration closes Jan 29, 2027; keep "now" before that.
@@ -44,6 +49,47 @@ describe('RegistrationPanel', () => {
     expect(screen.queryByRole('button', { name: 'Register for trip' })).toBeNull();
   });
 
+  it('offers the waitlist on a full trip', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue(MY_REGISTRATION);
+    render(<RegistrationPanel trip={{ ...OPEN_TRIP, registeredCount: 24 }} />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Join the waitlist' }));
+    expect(router.push).toHaveBeenCalledWith('/trip/waitlist/trip-heavenly');
+  });
+
+  it('shows that I am waitlisted, not registered, and lets me leave after confirming', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue({ ...MY_REGISTRATION, waitlisted: true });
+    jest.mocked(leaveWaitlist).mockResolvedValue(MY_REGISTRATION);
+
+    render(<RegistrationPanel trip={{ ...OPEN_TRIP, registeredCount: 24 }} />);
+
+    expect(await screen.findByText("You're on the waitlist")).toBeTruthy();
+    expect(screen.getByLabelText('Registration: Not registered')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Leave waitlist' }));
+    expect(screen.getByText('Leave the waitlist?')).toBeTruthy();
+
+    const buttons = screen.getAllByRole('button', { name: 'Leave waitlist' });
+    fireEvent.press(buttons[buttons.length - 1]!);
+
+    await waitFor(() => expect(leaveWaitlist).toHaveBeenCalledWith('trip-heavenly'));
+    expect(await screen.findByRole('button', { name: 'Join the waitlist' })).toBeTruthy();
+  });
+
+  it('shows an error and keeps the member waitlisted when leaving fails', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue({ ...MY_REGISTRATION, waitlisted: true });
+    jest.mocked(leaveWaitlist).mockRejectedValue(new Error('offline'));
+
+    render(<RegistrationPanel trip={{ ...OPEN_TRIP, registeredCount: 24 }} />);
+
+    fireEvent.press(await screen.findByRole('button', { name: 'Leave waitlist' }));
+
+    const buttons = screen.getAllByRole('button', { name: 'Leave waitlist' });
+    fireEvent.press(buttons[buttons.length - 1]!);
+
+    expect(await screen.findByText(/You weren't removed/)).toBeTruthy();
+    expect(screen.getByText("You're on the waitlist")).toBeTruthy();
+  });
+
   it('shows my registration with its payment status', async () => {
     jest.mocked(getMyRegistration).mockResolvedValue({
       ...MY_REGISTRATION,
@@ -64,8 +110,10 @@ describe('RegistrationPanel', () => {
       chargeStatus: 'UNPAID' as const,
       chargeAmountCents: 5000,
     };
+
     jest.mocked(getMyRegistration).mockResolvedValue(registered);
     const { unmount } = render(<RegistrationPanel trip={OPEN_TRIP} />);
+
     fireEvent.press(await screen.findByRole('button', { name: 'Cancel registration' }));
     expect(router.push).toHaveBeenCalledWith('/trip/cancel-registration/trip-heavenly');
     unmount();
@@ -84,7 +132,9 @@ describe('RegistrationPanel', () => {
       checkedInByName: 'Maya Lee',
       lateMinutes: 10,
     });
+
     render(<RegistrationPanel trip={{ ...OPEN_TRIP, state: 'CHECK_IN' }} />);
+
     expect(await screen.findByText("You're checked in")).toBeTruthy();
     expect(screen.getByLabelText('Checked in: 8:10 AM')).toBeTruthy();
     expect(screen.getByLabelText('Verified by: Maya Lee')).toBeTruthy();
@@ -101,7 +151,9 @@ describe('RegistrationPanel', () => {
       checkedInAt: '2027-01-30T15:50:00.000Z',
       checkInMethod,
     });
+
     render(<RegistrationPanel trip={{ ...OPEN_TRIP, state: 'CHECK_IN' }} />);
+
     expect(await screen.findByLabelText(label)).toBeTruthy();
     expect(screen.queryByLabelText(/^Verified by/)).toBeNull();
   });
@@ -109,7 +161,9 @@ describe('RegistrationPanel', () => {
   it('offers a retry when my registration cannot load', async () => {
     jest.mocked(getMyRegistration).mockRejectedValueOnce(new Error('offline'));
     jest.mocked(getMyRegistration).mockResolvedValueOnce(MY_REGISTRATION);
+
     render(<RegistrationPanel trip={OPEN_TRIP} />);
+
     fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Register for trip' })).toBeTruthy();
   });

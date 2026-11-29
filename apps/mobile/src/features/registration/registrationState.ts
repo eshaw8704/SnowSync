@@ -2,7 +2,15 @@ import type { MyRegistration, TripDetail } from '@snowsync/shared';
 
 /** What the registration panel on Trip detail shows (Figma catalog 10, pages 32–35). */
 export type PanelView =
-  'hidden' | 'open' | 'full' | 'closed' | 'notYetOpen' | 'registered' | 'checkedIn' | 'final';
+  | 'hidden'
+  | 'open'
+  | 'full'
+  | 'waitlisted'
+  | 'closed'
+  | 'notYetOpen'
+  | 'registered'
+  | 'checkedIn'
+  | 'final';
 
 /** Decides the panel from the trip and my registration. `now` is a parameter so tests are exact. */
 export function panelView(
@@ -23,11 +31,16 @@ export function panelView(
     case 'NOT_REGISTERED':
       break;
   }
+
   if (trip.state === 'CREATED') return 'notYetOpen';
+
   if (trip.state === 'OPEN_FOR_REGISTRATION' && now < new Date(trip.registrationClosesAt)) {
-    return trip.registeredCount >= trip.capacity ? 'full' : 'open';
+    if (trip.registeredCount < trip.capacity) return 'open';
+    return registration.waitlisted ? 'waitlisted' : 'full';
   }
+
   if (['OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'].includes(trip.state)) return 'closed';
+
   return 'hidden';
 }
 
