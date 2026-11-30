@@ -20,27 +20,29 @@ import { formatTripDate } from '../trips/tripFormat';
 import { getRoster, removeRosterMember } from './rosterApi';
 import { filterRoster, ROSTER_FILTERS, statusLine, type RosterFilter } from './rosterFormat';
 import { RosterMemberRow } from './RosterMemberRow';
+import { WaitlistSection } from './WaitlistSection';
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'failed'; reason: 'notFound' | 'network' | 'forbidden' | 'unknown' }
+  | {
+      kind: 'failed';
+      reason: 'notFound' | 'network' | 'forbidden' | 'unknown';
+    }
   | { kind: 'loaded'; roster: RosterResponse };
 
-/** Trip states in which officers can check members in (matches the server). */
 const CHECK_IN_STATES = ['CHECK_IN', 'ACTIVE'];
 
-/** Trip states in which the roster can still change (matches the server). */
 const EDITABLE = ['CREATED', 'OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'];
 
 /**
- * The officer Roster (SS-80, Figma catalog 22 pages 71–73): counts, filter chips, one row per
- * member with participation, check-in and payment kept separate, Add Member, and removing a
- * registered member with a required reason. Checked-in and active members are never removed here:
- * that is an attendance decision. Officers see attendance status, never member locations.
+ * Officer roster screen.
+ * Displays trip members, registration status, check-in status,
+ * and the waitlist.
  */
 export function RosterScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const canManage = useAuthStore(selectHasPermission('MANAGE_ROSTER'));
+
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [filter, setFilter] = useState<RosterFilter>('All');
   const [selected, setSelected] = useState<RosterEntry | null>(null);
@@ -49,18 +51,28 @@ export function RosterScreen() {
   const [saving, setSaving] = useState(false);
   const [removeError, setRemoveError] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
+
+  // SS-171: Refresh the waitlist when roster membership changes.
+  const [waitlistRefreshKey, setWaitlistRefreshKey] = useState(0);
+
   const latest = useRef(0);
 
   const load = useCallback(() => {
     if (!canManage) return;
+
     const requestId = ++latest.current;
+
     getRoster(tripId).then(
       (roster) => {
-        if (requestId === latest.current) setState({ kind: 'loaded', roster });
+        if (requestId === latest.current) {
+          setState({ kind: 'loaded', roster });
+        }
       },
       (error: unknown) => {
         if (requestId !== latest.current) return;
+
         const code = error instanceof ApiClientError ? error.code : null;
+
         setState({
           kind: 'failed',
           reason:
@@ -89,6 +101,7 @@ export function RosterScreen() {
       </Screen>
     );
   }
+
   if (state.kind === 'loading') {
     return (
       <Screen edges={['bottom']}>
@@ -96,6 +109,7 @@ export function RosterScreen() {
       </Screen>
     );
   }
+
   if (state.kind === 'failed') {
     return (
       <Screen edges={['bottom']}>
@@ -117,10 +131,14 @@ export function RosterScreen() {
 
   const { roster } = state;
   const { trip, summary } = roster;
+
   const tz = trip.resortTimeZone;
   const editable = EDITABLE.includes(trip.state);
   const shown = filterRoster(roster.entries, filter);
-  const openAdd = () => router.push(`/trip/roster-add/${trip.id}`);
+
+  const openAdd = () => {
+    router.push(`/trip/roster-add/${trip.id}`);
+  };
 
   const closeRemove = () => {
     setRemoving(null);
@@ -129,16 +147,26 @@ export function RosterScreen() {
   };
 
   const confirmRemove = async () => {
-    if (!removing) return;
+    if (!removing || saving) return;
+
     setSaving(true);
     setRemoveError(undefined);
+
     try {
       await removeRosterMember(trip.id, removing.userId, reason.trim());
+
       setNotice(`${removing.displayName} was removed from this trip.`);
+
       closeRemove();
+
+      // Refresh roster counts and members.
       load();
+
+      // Refresh waitlist capacity after freeing a spot.
+      setWaitlistRefreshKey((key) => key + 1);
     } catch (error) {
       const why = error instanceof ApiClientError ? error.details?.reason : undefined;
+
       setRemoveError(
         why === 'USE_ATTENDANCE_ACTIONS'
           ? 'This member has checked in. Use attendance actions instead.'
@@ -166,9 +194,18 @@ export function RosterScreen() {
         title={trip.name}
         subtitle={`${formatTripDate(trip.startsAt, tz)} · Officer-managed · Trip-bound cohort`}
         stats={[
-          { label: 'Capacity', value: String(summary.capacity) },
-          { label: 'Registered', value: String(summary.registered) },
-          { label: 'Checked in', value: String(summary.checkedIn + summary.active) },
+          {
+            label: 'Capacity',
+            value: String(summary.capacity),
+          },
+          {
+            label: 'Registered',
+            value: String(summary.registered),
+          },
+          {
+            label: 'Checked in',
+            value: String(summary.checkedIn + summary.active),
+          },
           {
             label: 'Unpaid',
             value: String(summary.unpaid),
@@ -176,7 +213,9 @@ export function RosterScreen() {
           },
         ]}
       />
+
       {notice ? <Text color="brandGreen">{notice}</Text> : null}
+
       {roster.entries.length === 0 ? (
         <EmptyState
           title="No members yet"
@@ -192,7 +231,9 @@ export function RosterScreen() {
               <Pressable
                 key={name}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: filter === name }}
+                accessibilityState={{
+                  selected: filter === name,
+                }}
                 accessibilityLabel={`Show ${name}`}
                 onPress={() => setFilter(name)}
                 style={[styles.chip, filter === name && styles.chipSelected]}
@@ -203,6 +244,7 @@ export function RosterScreen() {
               </Pressable>
             ))}
           </View>
+
           <View>
             {shown.map((entry) => (
               <RosterMemberRow
@@ -212,10 +254,27 @@ export function RosterScreen() {
                 onPress={() => setSelected(entry)}
               />
             ))}
+
             {shown.length === 0 ? <Text color="textMuted">Nobody matches this filter.</Text> : null}
           </View>
         </>
       )}
+
+      {editable ? (
+        <WaitlistSection
+          tripId={trip.id}
+          tripName={trip.name}
+          timeZone={tz}
+          refreshKey={waitlistRefreshKey}
+          onReconcile={load}
+          onConverted={(name) => {
+            setNotice(`${name} was added from the waitlist.`);
+
+            load();
+          }}
+        />
+      ) : null}
+
       <Text variant="caption" color="textMuted">
         Officers see attendance status, not member GPS coordinates.
       </Text>
@@ -226,7 +285,10 @@ export function RosterScreen() {
         message={
           selected
             ? onSite
-              ? `${statusLine(selected, tz)}. An active participant needs an attendance review (left early, check-out) rather than being removed, so their participation history is kept.`
+              ? `${statusLine(
+                  selected,
+                  tz,
+                )}. An active participant needs an attendance review (left early, check-out) rather than being removed, so their participation history is kept.`
               : statusLine(selected, tz)
             : undefined
         }
@@ -240,6 +302,7 @@ export function RosterScreen() {
           if (selected?.participation === 'REGISTERED' && editable) {
             setRemoving(selected);
           }
+
           setSelected(null);
         }}
         secondaryLabel="Close"
@@ -251,12 +314,15 @@ export function RosterScreen() {
             label="Check in member"
             onPress={() => {
               const userId = selected.userId;
+
               setSelected(null);
+
               router.push(`/trip/check-in/${trip.id}?userId=${encodeURIComponent(userId)}`);
             }}
           />
         ) : null}
       </Dialog>
+
       <Dialog
         visible={removing !== null}
         title={`Remove ${removing?.displayName ?? ''} from this roster?`}
@@ -284,7 +350,11 @@ export function RosterScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
   chip: {
     minHeight: sizes.minTouchTargetIos - 8,
     justifyContent: 'center',
@@ -294,5 +364,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipSelected: { backgroundColor: colors.brandGreen, borderColor: colors.brandGreen },
+  chipSelected: {
+    backgroundColor: colors.brandGreen,
+    borderColor: colors.brandGreen,
+  },
 });

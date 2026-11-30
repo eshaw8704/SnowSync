@@ -1,4 +1,9 @@
-import type { OfficerCheckInResult, RosterEntry, RosterResponse } from '@snowsync/shared';
+import type {
+  OfficerCheckInResult,
+  RosterEntry,
+  RosterResponse,
+  WaitlistResponse,
+} from '@snowsync/shared';
 import { authRequest } from '../../api/authClient';
 
 const base = (tripId: string) => `/admin/trips/${encodeURIComponent(tripId)}`;
@@ -45,4 +50,17 @@ export function checkInMember(
   return authRequest<OfficerCheckInResult>('POST', `${base(tripId)}/checkins`, {
     body: { userId, reason: MANUAL_CHECK_IN_REASON, opId },
   });
+}
+
+/** GET /admin/trips/:id/waitlist: waiting members, oldest first, and the spots left. */
+export function getWaitlist(tripId: string): Promise<WaitlistResponse> {
+  return authRequest<WaitlistResponse>('GET', `${base(tripId)}/waitlist`);
+}
+
+/** POST /admin/trips/:id/waitlist/:userId/convert: adds a waiting member if a spot is free. */
+export function convertWaitlistEntry(tripId: string, userId: string): Promise<RosterEntry> {
+  return authRequest<RosterEntry>(
+    'POST',
+    `${base(tripId)}/waitlist/${encodeURIComponent(userId)}/convert`,
+  );
 }
