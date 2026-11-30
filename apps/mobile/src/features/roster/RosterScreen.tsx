@@ -20,6 +20,7 @@ import { formatTripDate } from '../trips/tripFormat';
 import { getRoster, removeRosterMember } from './rosterApi';
 import { filterRoster, ROSTER_FILTERS, statusLine, type RosterFilter } from './rosterFormat';
 import { RosterMemberRow } from './RosterMemberRow';
+import { WaitlistSection } from './WaitlistSection';
 
 type LoadState =
   | { kind: 'loading' }
@@ -35,7 +36,8 @@ const EDITABLE = ['CREATED', 'OPEN_FOR_REGISTRATION', 'CHECK_IN', 'ACTIVE'];
 /**
  * The officer Roster (SS-80, Figma catalog 22 pages 71–73): counts, filter chips, one row per
  * member with participation, check-in and payment kept separate, Add Member, and removing a
- * registered member with a required reason. Checked-in and active members are never removed here:
+ * registered member with a required reason, and the waitlist with Add to trip (SS-79). Checked-in
+ * and active members are never removed here:
  * that is an attendance decision. Officers see attendance status, never member locations.
  */
 export function RosterScreen() {
@@ -216,6 +218,17 @@ export function RosterScreen() {
           </View>
         </>
       )}
+      {editable ? (
+        <WaitlistSection
+          tripId={trip.id}
+          tripName={trip.name}
+          timeZone={tz}
+          onConverted={(name) => {
+            setNotice(`${name} was added from the waitlist.`);
+            load();
+          }}
+        />
+      ) : null}
       <Text variant="caption" color="textMuted">
         Officers see attendance status, not member GPS coordinates.
       </Text>

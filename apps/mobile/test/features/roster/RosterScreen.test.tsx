@@ -18,6 +18,7 @@ jest.mock('expo-router', () => {
 jest.mock('../../../src/features/roster/rosterApi', () => ({
   getRoster: jest.fn(),
   removeRosterMember: jest.fn(),
+  getWaitlist: jest.fn(() => Promise.resolve({ entries: [], spotsLeft: 0 })),
 }));
 
 function asOfficer() {
