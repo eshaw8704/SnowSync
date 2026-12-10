@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 240" width="900" height="240" role="img" aria-label="SnowSync: one app for the Sac State Ski and Snow Club">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00573D"/>
+      <stop offset="1" stop-color="#043927"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="240" rx="20" fill="url(#sky)"/>
+  <!-- back range -->
+  <path d="M0 240 L0 170 L90 110 L160 150 L250 80 L330 140 L420 95 L520 160 L610 100 L700 150 L790 90 L900 150 L900 240 Z" fill="#0B6B4D" opacity="0.7"/>
+  <!-- front range with snowcaps -->
+  <path d="M0 240 L0 205 L120 150 L210 195 L330 130 L450 200 L560 150 L680 205 L800 140 L900 190 L900 240 Z" fill="#F4F7F5"/>
+  <path d="M330 130 L352 142 L340 146 L330 140 L318 148 L308 142 Z M800 140 L822 152 L810 155 L800 150 L790 157 L780 151 Z M120 150 L140 160 L128 163 L120 158 L110 164 L102 159 Z" fill="#C4B581"/>
+  <!-- snowflakes -->
+  <g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.55">
+    <g transform="translate(720 50)"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-7.8" y1="-4.5" x2="7.8" y2="4.5"/><line x1="-7.8" y1="4.5" x2="7.8" y2="-4.5"/></g>
+    <g transform="translate(800 36) scale(0.7)"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-7.8" y1="-4.5" x2="7.8" y2="4.5"/><line x1="-7.8" y1="4.5" x2="7.8" y2="-4.5"/></g>
+    <g transform="translate(850 72) scale(0.9)"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-7.8" y1="-4.5" x2="7.8" y2="4.5"/><line x1="-7.8" y1="4.5" x2="7.8" y2="-4.5"/></g>
+    <g transform="translate(640 30) scale(0.6)"><line x1="0" y1="-9" x2="0" y2="9"/><line x1="-7.8" y1="-4.5" x2="7.8" y2="4.5"/><line x1="-7.8" y1="4.5" x2="7.8" y2="-4.5"/></g>
+  </g>
+  <text x="48" y="88" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#FFFFFF" letter-spacing="-1">SnowSync</text>
+  <text x="50" y="120" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="500" fill="#D7E6DF">One app for the Sac State Ski &amp; Snow Club</text>
+</svg>
