@@ -62,19 +62,35 @@ SnowSync is **offline-first** (actions taken without signal are saved on the pho
 
 ## Prototype
 
-Every screen is designed first in our Figma product catalog, and the app follows it closely: the Sac State green (`#00573D`), Inter type, quiet cards, and status shown with words and icons, never color alone.
+Every screen is designed first in our Figma product catalog, and the app follows it closely: the Sac State green (`#00573D`), Inter type, quiet cards, and status shown with words and icons, never color alone. These screenshots come from the running app on the iOS simulator.
 
+<p><b>Accounts and onboarding</b></p>
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/readme/figma-authentication.png" alt="Authentication screens: sign in, Sac State SSO, sign up" width="100%"><br><sub><b>Authentication</b>: Sac State SSO first, with a complete email path</sub></td>
-    <td width="50%" align="center"><img src="docs/readme/figma-check-in.png" alt="Check-in screens: arrival, manual check-in, officer attendance dashboard" width="100%"><br><sub><b>Check-in</b>: automatic arrival, manual fallback and the officer attendance view</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/sign-in.png" alt="Sign in" width="200"><br><sub>Sign in</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/create-account.png" alt="Create account" width="200"><br><sub>Create account</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/wait-listed.png" alt="Pending officer approval" width="200"><br><sub>Pending officer approval</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/onboarding-1.png" alt="Onboarding" width="200"><br><sub>Onboarding</sub></td>
   </tr>
+</table>
+
+<p><b>Trips</b></p>
+<table>
   <tr>
-    <td align="center"><img src="docs/readme/figma-registration.png" alt="Trip registration: already registered, trip full, waitlist" width="100%"><br><sub><b>Registration</b>: duplicate protection, full trips and the waitlist</sub></td>
-    <td align="center"><img src="docs/readme/figma-trip-management.png" alt="Trip management: trip created, edit configuration, officer controls" width="100%"><br><sub><b>Trip management</b>: created state, editing and lifecycle controls</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/populated-trips.png" alt="Browse trips" width="200"><br><sub>Browse trips</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/view-trip.png" alt="Trip details" width="200"><br><sub>Trip details</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/trip-create-2.png" alt="Guided trip creation" width="200"><br><sub>Guided trip creation</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/trip-created.png" alt="Trip created" width="200"><br><sub>Trip created</sub></td>
   </tr>
+</table>
+
+<p><b>Officer tools and profile</b></p>
+<table>
   <tr>
-    <td colspan="2" align="center"><img src="docs/readme/figma-roster.png" alt="Trip roster: roster list, add members, remove selection, member detail" width="80%"><br><sub><b>Trip roster</b>: participation, attendance and payment shown separately</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/membership-approvals.png" alt="Membership approvals" width="200"><br><sub>Membership approvals</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/generate-1time-code.png" alt="One-time club code" width="200"><br><sub>One-time club code</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/profile.png" alt="Profile" width="200"><br><sub>Profile</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/screens/permissions-1.png" alt="Role permissions" width="200"><br><sub>Role permissions</sub></td>
   </tr>
 </table>
 

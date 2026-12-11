@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SnowSync logo">
+  <rect width="128" height="128" rx="28" fill="#00573D"/>
+  <path d="M14 98 L50 44 L66 66 L80 48 L114 98 Z" fill="#FFFFFF"/>
+  <path d="M50 44 L60 59 L54 56 L48 62 L42 56 Z M80 48 L88 60 L83 58 L78 63 L74 57 Z" fill="#C4B581"/>
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" transform="translate(96 30)">
+    <line x1="0" y1="-12" x2="0" y2="12"/>
+    <line x1="-10.4" y1="-6" x2="10.4" y2="6"/>
+    <line x1="-10.4" y1="6" x2="10.4" y2="-6"/>
+  </g>
+</svg>
